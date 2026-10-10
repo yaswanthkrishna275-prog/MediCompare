@@ -1,0 +1,6 @@
+{
+  "name": "MediCompare — Smart Medicine Price Comparison Platform",
+  "description": "Compare medicine prices across trusted pharmacies and online retailers in India using Google Shopping results with smart formulation matching and price analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
