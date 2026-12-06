@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingDown, ShieldCheck, Clock, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { PriceComparisonSummary } from '../services/medicineDataTypes.ts';
 
 interface PriceSummaryCardProps {
@@ -14,40 +14,20 @@ export const PriceSummaryCard: React.FC<PriceSummaryCardProps> = ({ summary }) =
     potentialSavingsPercentage,
     comparableCount,
     comparisonPackBasis,
-    searchTimestamp,
-    isLiveResult,
-    dataSourceLabel,
   } = summary;
-
-  const formattedTime = new Date(searchTimestamp).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs">
-      {/* Top Line: Verified matching context & data source timestamp */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Price Analytics & Formulation Summary
-          </h2>
-          <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-            <span>Query: &ldquo;{summary.searchedQuery}&rdquo;</span>
-            <span aria-hidden="true">·</span>
-            <span>{summary.totalResults} listings found</span>
-            <span aria-hidden="true">·</span>
-            <span>{summary.uniqueSellersCount} merchants</span>
-          </div>
-        </div>
-
-        {/* Unboxed Source & Timestamp */}
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span>{isLiveResult ? 'Live SerpApi' : 'Demo Catalog'}</span>
+      <div className="border-b border-slate-100 pb-4">
+        <h2 className="text-lg font-bold text-slate-900">
+          Price Analytics & Formulation Summary
+        </h2>
+        <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
+          <span>Query: &ldquo;{summary.searchedQuery}&rdquo;</span>
           <span aria-hidden="true">·</span>
-          <span>{formattedTime}</span>
+          <span>{summary.totalResults} listings found</span>
+          <span aria-hidden="true">·</span>
+          <span>{summary.uniqueSellersCount} merchants</span>
         </div>
       </div>
 
@@ -143,15 +123,9 @@ export const PriceSummaryCard: React.FC<PriceSummaryCardProps> = ({ summary }) =
         </div>
       )}
 
-      {/* Trust & Source Note */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
-        <div className="flex items-center gap-1.5 text-slate-600">
-          <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-          <span>Source: {dataSourceLabel}</span>
-        </div>
-        <div>
-          Prices are subject to retailer updates, shipping costs, and prescription validation.
-        </div>
+      {/* Price Verification Note */}
+      <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+        Prices are subject to retailer updates, shipping costs, and prescription validation.
       </div>
     </div>
   );

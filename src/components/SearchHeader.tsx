@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
-import { Search, Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { Search, Loader2, AlertCircle } from 'lucide-react';
 
 interface SearchHeaderProps {
-  onSearch: (query: string, mode: 'auto' | 'live' | 'demo') => void;
+  onSearch: (query: string) => void;
   isLoading: boolean;
-  searchMode: 'auto' | 'live' | 'demo';
-  setSearchMode: (mode: 'auto' | 'live' | 'demo') => void;
-  hasApiKey: boolean;
   errorMessage?: string | null;
 }
 
@@ -21,9 +18,6 @@ const EXAMPLE_SEARCHES = [
 export const SearchHeader: React.FC<SearchHeaderProps> = ({
   onSearch,
   isLoading,
-  searchMode,
-  setSearchMode,
-  hasApiKey,
   errorMessage,
 }) => {
   const [queryInput, setQueryInput] = useState('');
@@ -31,13 +25,13 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (queryInput.trim() && !isLoading) {
-      onSearch(queryInput.trim(), searchMode);
+      onSearch(queryInput.trim());
     }
   };
 
   const handleExampleClick = (example: string) => {
     setQueryInput(example);
-    onSearch(example, searchMode);
+    onSearch(example);
   };
 
   return (
@@ -68,7 +62,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <button
                 type="submit"
                 disabled={isLoading || !queryInput.trim()}
-                className="flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white font-medium text-sm rounded-lg transition-colors cursor-pointer shrink-0"
+                className="flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white font-medium text-sm rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 {isLoading ? (
                   <>
@@ -102,48 +96,11 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               key={example}
               type="button"
               onClick={() => handleExampleClick(example)}
-              className="px-2.5 py-1 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 border border-slate-200 rounded-md transition-colors font-medium text-slate-700 cursor-pointer"
+              className="px-2.5 py-1 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 border border-slate-200 rounded-md transition-colors font-medium text-slate-700 cursor-pointer whitespace-nowrap"
             >
               {example}
             </button>
           ))}
-        </div>
-
-        {/* Source Mode Segmented Control (Interactive Filter Tabs) */}
-        <div className="mt-6 inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200">
-          <button
-            type="button"
-            onClick={() => setSearchMode('auto')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-              searchMode === 'auto'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Auto Mode {hasApiKey ? '(Live API Active)' : '(Demo Catalog)'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchMode('live')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-              searchMode === 'live'
-                ? 'bg-white text-teal-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Live SerpApi (gl=in)
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchMode('demo')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-              searchMode === 'demo'
-                ? 'bg-white text-amber-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Offline Demonstration Mode
-          </button>
         </div>
       </div>
     </div>

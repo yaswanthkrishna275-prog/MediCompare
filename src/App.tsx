@@ -6,8 +6,6 @@ import {
   Table as TableIcon,
   Search,
   AlertCircle,
-  HelpCircle,
-  Sparkles,
   Pill,
 } from 'lucide-react';
 import { Navbar } from './components/Navbar.tsx';
@@ -15,12 +13,9 @@ import { SearchHeader } from './components/SearchHeader.tsx';
 import { PriceSummaryCard } from './components/PriceSummaryCard.tsx';
 import { OfferCard } from './components/OfferCard.tsx';
 import { ComparisonTable } from './components/ComparisonTable.tsx';
-import { ApiSetupModal } from './components/ApiSetupModal.tsx';
 import { MedicalDisclaimer } from './components/MedicalDisclaimer.tsx';
 import {
-  MedicineOffer,
   SearchApiResponse,
-  ApiConfigStatus,
   MatchConfidence,
 } from './services/medicineDataTypes.ts';
 
@@ -28,11 +23,8 @@ type SortOption = 'price_asc' | 'price_desc' | 'confidence';
 type ConfidenceFilter = 'all' | 'exact' | 'comparable';
 
 export default function App() {
-  const [configStatus, setConfigStatus] = useState<ApiConfigStatus | null>(null);
-  const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [searchResponse, setSearchResponse] = useState<SearchApiResponse | null>(null);
-  const [searchMode, setSearchMode] = useState<'auto' | 'live' | 'demo'>('auto');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Sorting & Filtering state
@@ -41,39 +33,26 @@ export default function App() {
   const [selectedSeller, setSelectedSeller] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
-  // Fetch API config status on mount
-  const fetchConfigStatus = async () => {
-    try {
-      const res = await fetch('/api/config-status');
-      if (res.ok) {
-        const data = await res.json();
-        setConfigStatus(data);
-      }
-    } catch {
-      // Ignore network errors on initial status check
-    }
-  };
-
   useEffect(() => {
-    fetchConfigStatus();
     // Execute a default initial search so the user immediately sees a populated comparison
-    handleSearch('paracetamol 500 mg', 'auto');
+    handleSearch('paracetamol 500 mg');
   }, []);
 
-  const handleSearch = async (query: string, mode: 'auto' | 'live' | 'demo') => {
+  const handleSearch = async (query: string) => {
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
-      const endpoint = `/api/search?q=${encodeURIComponent(query)}&mode=${mode}`;
+      const endpoint = `/api/search?q=${encodeURIComponent(query)}&mode=auto`;
       const res = await fetch(endpoint);
       const data: SearchApiResponse = await res.json();
 
       if (!res.ok || !data.success) {
-        setErrorMessage(data.error || 'Failed to retrieve medicine prices. Please try again.');
-        if (data.errorCode === 'MISSING_API_KEY' && mode === 'live') {
-          setIsSetupOpen(true);
-        }
+        const userError =
+          data.errorCode === 'MISSING_API_KEY'
+            ? 'Live price search is currently unavailable. Please try again later.'
+            : data.error || 'Failed to retrieve medicine prices. Please try again.';
+        setErrorMessage(userError);
       }
 
       setSearchResponse(data);
@@ -82,7 +61,7 @@ export default function App() {
       setConfidenceFilter('all');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Communication error';
-      setErrorMessage(`Search error: ${msg}. Check backend server.`);
+      setErrorMessage(`Unable to complete search: ${msg}. Please try again.`);
     } finally {
       setIsLoading(false);
     }
@@ -143,26 +122,19 @@ export default function App() {
     return searchResponse?.summary.lowestPriceOffer?.id;
   }, [searchResponse]);
 
-  const scrollToSearch = () => {
+  const handleHomeClick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const scrollToSafety = () => {
-    const el = document.getElementById('safety-advisory');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const userFacingNotice =
+    searchResponse?.notice && !/SERPAPI_API_KEY/i.test(searchResponse.notice)
+      ? searchResponse.notice
+      : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
-      {/* Top Bar Navigation */}
-      <Navbar
-        configStatus={configStatus}
-        onOpenSetup={() => setIsSetupOpen(true)}
-        onScrollToSearch={scrollToSearch}
-        onScrollToSafety={scrollToSafety}
-      />
+      {/* Minimal Header */}
+      <Navbar onHomeClick={handleHomeClick} />
 
       {/* Main Content Area */}
       <main className="flex-1">
@@ -170,32 +142,19 @@ export default function App() {
         <SearchHeader
           onSearch={handleSearch}
           isLoading={isLoading}
-          searchMode={searchMode}
-          setSearchMode={setSearchMode}
-          hasApiKey={Boolean(configStatus?.hasSerpApiKey)}
           errorMessage={errorMessage}
         />
 
         {/* Results Container */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-          {/* Notice banner if server returned an informational note */}
-          {searchResponse?.notice && (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start justify-between gap-3 shadow-xs">
-              <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold">Catalog Notice</p>
-                  <p className="mt-0.5 leading-relaxed">{searchResponse.notice}</p>
-                </div>
+          {/* Notice banner if server returned a user-relevant informational note */}
+          {userFacingNotice && (
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2.5 shadow-xs">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Search Notice</p>
+                <p className="mt-0.5 leading-relaxed">{userFacingNotice}</p>
               </div>
-              {!configStatus?.hasSerpApiKey && (
-                <button
-                  onClick={() => setIsSetupOpen(true)}
-                  className="px-3 py-1 bg-amber-200 hover:bg-amber-300 text-amber-900 rounded-md font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  Setup Key
-                </button>
-              )}
             </div>
           )}
 
@@ -385,13 +344,13 @@ export default function App() {
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button
-                  onClick={() => handleSearch('paracetamol 500 mg', searchMode)}
+                  onClick={() => handleSearch('paracetamol 500 mg')}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-teal-50 text-slate-800 text-xs font-semibold rounded-md border border-slate-200 cursor-pointer"
                 >
                   Paracetamol 500 mg
                 </button>
                 <button
-                  onClick={() => handleSearch('cetirizine 10 mg', searchMode)}
+                  onClick={() => handleSearch('cetirizine 10 mg')}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-teal-50 text-slate-800 text-xs font-semibold rounded-md border border-slate-200 cursor-pointer"
                 >
                   Cetirizine 10 mg
@@ -413,26 +372,11 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>Independent Indian Medicine Price Comparison</span>
           </div>
-          <div className="flex items-center gap-4 text-slate-500">
-            <span>Data: Google Shopping (gl=in) via SerpApi</span>
-            <span aria-hidden="true">·</span>
-            <button
-              onClick={() => setIsSetupOpen(true)}
-              className="hover:text-teal-700 underline cursor-pointer"
-            >
-              API Key Setup
-            </button>
+          <div className="text-slate-500">
+            <span>Price listings sourced from Google Shopping (India)</span>
           </div>
         </div>
       </footer>
-
-      {/* API Setup & Diagnostics Modal */}
-      <ApiSetupModal
-        isOpen={isSetupOpen}
-        onClose={() => setIsSetupOpen(false)}
-        configStatus={configStatus}
-        onRefreshStatus={fetchConfigStatus}
-      />
     </div>
   );
 }
